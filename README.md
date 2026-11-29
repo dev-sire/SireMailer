@@ -66,6 +66,9 @@ Open **New campaign** and provide:
 | Name | For your own reference. |
 | Sender | One of your saved senders. |
 | Subject | Supports template variables. |
+| Reply-to | (Optional) Reply goes here instead of the sender address. |
+| CC | (Optional) Separate Sender Addresses with Commas. Copied on every mail. |
+| BCC | (Optional) Hidden copy on every mail. CC and BCC count toward Gmail's daily limit. |
 | Delay | Seconds between mails. A random extra of up to 50% is added to each gap. |
 | Recipients CSV | Header row with `name` and `email` columns. |
 | HTML template | Pasted or loaded from a `.html` file. |
