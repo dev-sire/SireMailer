@@ -4,14 +4,15 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api, fmt, input, patch, card, Fld, Delivery, Preview, usePoll, Badge, Progress } from "../../lib";
 
-const pick = (c) => ({ name: c.name, account_id: c.account_id, subject: c.subject, delay: c.delay, reply_to: c.reply_to, cc: c.cc, bcc: c.bcc, template: c.template });
-const norm = (o) => JSON.stringify({ ...o, delay: Number(o.delay), account_id: Number(o.account_id) });
+const pick = (c) => ({ name: c.name, account_id: c.account_id, subject: c.subject, delay: c.delay, reply_to: c.reply_to, cc: c.cc, bcc: c.bcc, template_id: c.template_id });
+const norm = (o) => JSON.stringify({ ...o, delay: Number(o.delay), account_id: Number(o.account_id), template_id: Number(o.template_id) });
 
 export default function CampaignPage() {
   const { id } = useParams();
   const router = useRouter();
   const { data: c, error, reload } = usePoll(() => api(`/campaigns/${id}`), 2000);
   const [accounts, setAccounts] = useState([]);
+  const [templates, setTemplates] = useState([]);
   const [form, setForm] = useState(null);
   const [csv, setCsv] = useState(null);
   const [mode, setMode] = useState("add");
@@ -20,7 +21,10 @@ export default function CampaignPage() {
   const prev = useRef(null);
   const set = (k) => (e) => setForm((s) => ({ ...s, [k]: e.target.value }));
 
-  useEffect(() => { api("/accounts").then(setAccounts).catch(() => {}); }, []);
+  useEffect(() => {
+    api("/accounts").then(setAccounts).catch(() => {});
+    api("/templates").then(setTemplates).catch(() => {});
+  }, []);
   // Load the editable copy once; polling must never overwrite what the user is typing.
   useEffect(() => { if (c && !form) setForm(pick(c)); }, [c, form]);
 
@@ -146,14 +150,15 @@ export default function CampaignPage() {
 
           <section className={`space-y-3 ${card}`}>
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold">HTML template</h2>
-              <label className="cursor-pointer text-sm underline">
-                Load .html file
-                <input type="file" accept=".html,.htm" className="hidden" onChange={(e) => e.target.files[0]?.text().then((t) => setForm((s) => ({ ...s, template: t })))} />
-              </label>
+              <h2 className="text-sm font-semibold">Template</h2>
+              <Link href={`/templates/${form.template_id}`} className="text-sm underline">Open template</Link>
             </div>
-            <textarea rows={18} spellCheck={false} className={`${input} font-mono text-xs`} value={form.template} onChange={set("template")} />
-            <p className="text-xs text-slate-500">Variables: {"{{name}}"}, {"{{first_name}}"}, {"{{email}}"}. The preview updates as you type.</p>
+            <Fld label="Use template" hint="Edits to a template apply to mails not yet sent, in every campaign that uses it.">
+              <select className={input} value={form.template_id} onChange={set("template_id")}>
+                {templates.some((t) => !t.is_default) && <optgroup label="Your templates">{templates.filter((t) => !t.is_default).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</optgroup>}
+                <optgroup label="Built-in">{templates.filter((t) => t.is_default).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</optgroup>
+              </select>
+            </Fld>
           </section>
 
           <form onSubmit={uploadCsv} className={`space-y-3 ${card}`}>
@@ -196,7 +201,7 @@ export default function CampaignPage() {
           )}
         </fieldset>
 
-        <Preview template={form.template} subject={form.subject} className="h-[75vh] xl:sticky xl:top-6 xl:h-[calc(100vh-3rem)]" />
+        <Preview template={templates.find((t) => t.id === Number(form.template_id))?.html ?? c.template} subject={form.subject} className="h-[75vh] xl:sticky xl:top-6 xl:h-[calc(100vh-3rem)]" />
       </div>
     </main>
   );

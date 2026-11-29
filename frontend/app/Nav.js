@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const LINKS = [["/", "Dashboard"], ["/campaigns/new", "New campaign"], ["/senders", "Senders"]];
+const LINKS = [["/", "Dashboard"], ["/campaigns/new", "New campaign"], ["/templates", "Templates"], ["/senders", "Senders"], ["/analytics", "Analytics"]];
 
 export default function Nav() {
   const path = usePathname();
@@ -13,7 +13,7 @@ export default function Nav() {
       </Link>
       {LINKS.map(([href, label]) => (
         <Link key={href} href={href}
-          className={`rounded-md px-3 py-2 hover:bg-slate-800 ${path === href ? "bg-slate-800 text-white" : ""}`}>
+          className={`rounded-md px-3 py-2 hover:bg-slate-800 ${(href === "/" ? path === "/" : path.startsWith(href)) ? "bg-slate-800 text-white" : ""}`}>
           {label}
         </Link>
       ))}

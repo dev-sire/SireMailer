@@ -4,21 +4,24 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, input, card, Fld, Delivery, Preview, usePoll } from "../../lib";
 
-const SAMPLE = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;line-height:1.6">
-  <h2>Hi {{first_name}},</h2>
-  <p>Thank you for being part of our event. Here is what's next.</p>
-  <p><a href="https://example.com">Read more</a></p>
-</div>`;
-
 export default function NewCampaign() {
   const router = useRouter();
   const { data: accounts } = usePoll(() => api("/accounts"), 60000);
-  const [f, setF] = useState({ name: "", account_id: "", subject: "", delay: 5, reply_to: "", cc: "", bcc: "", template: SAMPLE });
+  const { data: templates } = usePoll(() => api("/templates"), 60000);
+  const [f, setF] = useState({ name: "", account_id: "", template_id: "", subject: "", delay: 5, reply_to: "", cc: "", bcc: "" });
   const [csv, setCsv] = useState(null);
   const [rows, setRows] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
+
+  const tpl = templates?.find((t) => t.id === Number(f.template_id)) || templates?.[0];
+
+  // Picking a template fills the subject only while the subject is empty or still the previous template's.
+  function pickTemplate(e) {
+    const next = templates.find((t) => t.id === Number(e.target.value));
+    setF((s) => ({ ...s, template_id: e.target.value, subject: !s.subject || s.subject === tpl?.subject ? next?.subject || s.subject : s.subject }));
+  }
 
   async function pickCsv(e) {
     const file = e.target.files[0];
@@ -30,7 +33,7 @@ export default function NewCampaign() {
     e.preventDefault();
     setBusy(true); setError("");
     const fd = new FormData();
-    Object.entries({ ...f, account_id: f.account_id || accounts?.[0]?.id }).forEach(([k, v]) => fd.append(k, v));
+    Object.entries({ ...f, account_id: f.account_id || accounts?.[0]?.id, template_id: tpl?.id }).forEach(([k, v]) => fd.append(k, v));
     fd.append("csv", csv);
     try {
       const r = await api("/campaigns", { method: "POST", body: fd });
@@ -71,24 +74,22 @@ export default function NewCampaign() {
           </section>
 
           <section className={`space-y-3 ${card}`}>
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">HTML template</span>
-              <label className="cursor-pointer text-sm underline">
-                Load .html file
-                <input type="file" accept=".html,.htm" className="hidden" onChange={(e) => e.target.files[0]?.text().then((t) => setF((s) => ({ ...s, template: t })))} />
-              </label>
-            </div>
-            <textarea required rows={16} spellCheck={false} className={`${input} font-mono text-xs`} value={f.template} onChange={set("template")} />
-            <p className="text-xs text-slate-500">Variables: {"{{name}}"}, {"{{first_name}}"}, {"{{email}}"}</p>
+            <Fld label="Template" hint={tpl?.description}>
+              <select className={input} value={tpl?.id ?? ""} onChange={pickTemplate}>
+                {templates?.some((t) => !t.is_default) && <optgroup label="Your templates">{templates.filter((t) => !t.is_default).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</optgroup>}
+                <optgroup label="Built-in">{templates?.filter((t) => t.is_default).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</optgroup>
+              </select>
+            </Fld>
+            <p className="text-xs text-slate-500">Want to change the wording? <Link href="/templates" className="underline">Manage templates</Link>. Variables: {"{{name}}"}, {"{{first_name}}"}, {"{{email}}"}</p>
           </section>
 
           {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-          <button disabled={busy || !accounts?.length} className="rounded-md bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50">
+          <button disabled={busy || !accounts?.length || !tpl} className="rounded-md bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50">
             {busy ? "Creating..." : "Create campaign"}
           </button>
         </div>
 
-        <Preview template={f.template} subject={f.subject} className="h-[75vh] xl:sticky xl:top-6 xl:h-[calc(100vh-3rem)]" />
+        <Preview template={tpl?.html ?? ""} subject={f.subject} className="h-[75vh] xl:sticky xl:top-6 xl:h-[calc(100vh-3rem)]" />
       </form>
     </main>
   );

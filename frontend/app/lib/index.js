@@ -98,7 +98,7 @@ export function Delivery({ form, set }) {
 }
 
 const SAMPLE = { name: "Ayesha Khan", first_name: "Ayesha", email: "ayesha@example.com" };
-const fill = (t = "") => t.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) => SAMPLE[k.toLowerCase()] ?? "");
+export const fill = (t = "") => t.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) => SAMPLE[k.toLowerCase()] ?? "");
 
 // Large live preview. Renders unsaved edits, so changes can be reviewed before saving.
 export function Preview({ template, subject, className = "" }) {
