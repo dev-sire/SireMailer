@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b>A self-hosted email campaign platform for Gmail.</b><br>
+  <b>A self-hosted email campaign platform for Gmail. (More Mailing Providers will be added soon)</b><br>
   Send personalised mail one message at a time, track every campaign, and pick up exactly where you left off.
 </p>
 
